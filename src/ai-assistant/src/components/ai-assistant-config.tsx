@@ -168,6 +168,14 @@ export function AiAssistantConfig() {
     if (typeof value === 'string') {
       setProvider(value);
       setModel(PROVIDER_MODELS[value][0]);
+      
+      // Set appropriate default base URL
+      if (value === 'openrouter') {
+        setBaseUrl('https://openrouter.ai/api/v1');
+      } else if (value === 'ollama') {
+        setBaseUrl('http://localhost:11434/api');
+      }
+      
       setConnectionError(false);
       setErrorMessage('');
     }
@@ -220,6 +228,90 @@ export function AiAssistantConfig() {
   const onStartChat = async () => {
     setIsRunning(true);
     try {
+      // For OpenRouter, test connection using their key validation endpoint
+      if (provider === 'openrouter') {
+        try {
+          const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Connection timeout after 15 seconds')), 15000);
+          });
+
+          const response = await Promise.race([
+            fetch('https://openrouter.ai/api/v1/key', {
+              method: 'GET',
+              headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json'
+              }
+            }),
+            timeoutPromise
+          ]);
+
+          if (response.ok) {
+            const keyInfo = await response.json();
+            const success = true;
+            setConnectionError(false);
+            setErrorMessage('');
+            dispatch(
+              updateAiAssistantConfig({
+                provider: provider,
+                model: model,
+                apiKey: apiKey,
+                baseUrl: baseUrl,
+                isReady: success,
+                temperature: temperature,
+                topP: topP,
+                mapboxToken: mapboxToken
+              })
+            );
+            return;
+          } else {
+            // Handle different error cases
+            let errorMsg = 'Connection failed: Invalid OpenRouter API Key';
+            if (response.status === 401) {
+              errorMsg = 'Connection failed: Invalid OpenRouter API Key';
+            } else if (response.status === 403) {
+              errorMsg = 'Connection failed: OpenRouter API Key is disabled or has insufficient permissions';
+            } else if (response.status === 429) {
+              errorMsg = 'Connection failed: OpenRouter API rate limit exceeded';
+            } else if (response.status >= 500) {
+              errorMsg = 'Connection failed: OpenRouter service temporarily unavailable';
+            }
+            
+            setConnectionError(true);
+            setErrorMessage(errorMsg);
+            dispatch(
+              updateAiAssistantConfig({
+                provider: provider,
+                model: model,
+                apiKey: apiKey,
+                baseUrl: baseUrl,
+                isReady: false,
+                temperature: temperature,
+                topP: topP,
+                mapboxToken: mapboxToken
+              })
+            );
+            return;
+          }
+        } catch (error) {
+          setConnectionError(true);
+          setErrorMessage('Connection failed: Network error or invalid OpenRouter API Key');
+          dispatch(
+            updateAiAssistantConfig({
+              provider: provider,
+              model: model,
+              apiKey: apiKey,
+              baseUrl: baseUrl,
+              isReady: false,
+              temperature: temperature,
+              topP: topP,
+              mapboxToken: mapboxToken
+            })
+          );
+          return;
+        }
+      }
+
       const timeoutPromise = new Promise((_, reject) => {
         setTimeout(() => reject(new Error('Connection timeout after 15 seconds')), 15000);
       });
@@ -341,7 +433,8 @@ export function AiAssistantConfig() {
             />
           </div>
         </>
-      ) : (
+      ) : null}
+      {(provider === 'ollama' || provider === 'openrouter') && (
         <>
           <PanelLabelWrapper>
             <SectionTitle>

@@ -21,8 +21,8 @@ export const messages = {
         placeholder: 'Enter your API Key'
       },
       baseUrl: {
-        title: 'Ollama Base URL',
-        placeholder: 'Enter OllamaBase URL'
+        title: 'Base URL',
+        placeholder: 'Enter Base URL'
       },
       temperature: {
         title: 'Temperature'
@@ -49,8 +49,8 @@ export const messages = {
         placeholder: 'Syötä API-avain'
       },
       baseUrl: {
-        title: 'Ollama Base URL',
-        placeholder: 'Syötä Ollama Base URL'
+        title: 'Base URL',
+        placeholder: 'Syötä Base URL'
       },
       temperature: {
         title: 'Lämpötila'

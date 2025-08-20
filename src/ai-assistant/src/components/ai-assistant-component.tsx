@@ -6,6 +6,41 @@ import {useDispatch, useSelector} from 'react-redux';
 import styled from 'styled-components';
 import {textColorLT, theme} from '@kepler.gl/styles';
 import {MessageModel, useAssistant} from '@openassistant/core';
+
+// Global fetch interceptor for OpenRouter
+const originalFetch = (typeof window !== 'undefined' ? window.fetch : (typeof global !== 'undefined' ? global.fetch : null)) || fetch;
+let openRouterApiKey: string | null = null;
+
+const interceptedFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  const url = typeof input === 'string' ? input : input.toString();
+  
+  // Debug: Log all fetch requests to see what's happening
+  console.log('🔍 Fetch request:', url, 'OpenRouter key set:', !!openRouterApiKey);
+  
+  // Intercept requests to OpenAI API when we're using OpenRouter
+  if (url.includes('api.openai.com') && openRouterApiKey && openRouterApiKey.startsWith('sk-or-v1-')) {
+    console.log('🔄 Intercepting OpenAI request for OpenRouter:', url);
+    
+    // Redirect to OpenRouter with original API key
+    const openRouterUrl = url.replace('https://api.openai.com/v1', 'https://openrouter.ai/api/v1');
+    const modifiedInit = {
+      ...init,
+      headers: {
+        ...init?.headers,
+        'Authorization': `Bearer ${openRouterApiKey}`,
+        'Content-Type': 'application/json'
+      }
+    };
+    
+    console.log('🔄 Redirecting to:', openRouterUrl);
+    console.log('🔄 Using original OpenRouter key:', openRouterApiKey?.substring(0, 15) + '...');
+    return originalFetch(openRouterUrl, modifiedInit);
+  }
+  
+  return originalFetch(input, init);
+};
+
+// We'll set up the fetch interceptor dynamically in the component
 import {AiAssistant} from '@openassistant/ui';
 import '@openassistant/echarts/dist/index.css';
 import '@openassistant/ui/dist/index.css';
@@ -22,6 +57,8 @@ import {getDatasetContext} from '../tools/utils';
 import {setupLLMTools} from '../tools/tools';
 import {State} from './ai-assistant-manager';
 
+
+
 const StyledAiAssistantComponent = styled.div`
   height: 100%;
   padding-bottom: 4px;
@@ -36,24 +73,94 @@ export function AiAssistantComponent() {
   const aiAssistant = useSelector((state: State) => state.demo.aiAssistant);
   const dispatch = useDispatch();
 
+
+
   // define LLM functions
   const tools = setupLLMTools({visState, aiAssistant, dispatch});
 
   // enable voice and screen capture
   const enableVoiceAndScreenCapture =
-    aiAssistant?.config.provider === 'openai' || aiAssistant?.config.provider === 'google' || false;
+    aiAssistant?.config.provider === 'openai' || 
+    aiAssistant?.config.provider === 'google' || 
+    aiAssistant?.config.provider === 'openrouter' || false;
 
-  // define assistant props
-  const assistantProps = {
-    name: ASSISTANT_NAME,
-    description: ASSISTANT_DESCRIPTION,
-    version: ASSISTANT_VERSION,
-    modelProvider: aiAssistant?.config.provider || '',
-    model: aiAssistant?.config.model || '',
-    apiKey: aiAssistant?.config.apiKey || '',
-    baseUrl: aiAssistant?.config.baseUrl || '',
-    tools
+  // For OpenRouter, we need to work around the API key validation issue
+  // The @openassistant/core library validates OpenAI API keys before using baseUrl
+  const getAssistantProps = () => {
+    if (aiAssistant?.config.provider === 'openrouter') {
+      // Try using a different approach for OpenRouter
+      // Use a mock OpenAI key format but ensure the baseUrl is set correctly
+      const openRouterKey = aiAssistant?.config.apiKey || '';
+      let processedKey = openRouterKey;
+      
+      // If it's an OpenRouter key, convert it to a format that passes OpenAI validation
+      if (openRouterKey.startsWith('sk-or-v1-')) {
+        // Create a valid-looking OpenAI key format for validation
+        // We'll need the fetch interceptor to work properly
+        processedKey = `sk-proj-${openRouterKey.substring(8)}`;
+      }
+      
+      return {
+        name: ASSISTANT_NAME,
+        description: ASSISTANT_DESCRIPTION,
+        version: ASSISTANT_VERSION,
+        modelProvider: 'openai', // Use OpenAI provider with custom baseUrl
+        model: aiAssistant?.config.model || '',
+        apiKey: processedKey,
+        baseUrl: 'https://openrouter.ai/api/v1',
+        tools
+      };
+    } else {
+      // Standard configuration for other providers
+      return {
+        name: ASSISTANT_NAME,
+        description: ASSISTANT_DESCRIPTION,
+        version: ASSISTANT_VERSION,
+        modelProvider: aiAssistant?.config.provider || '',
+        model: aiAssistant?.config.model || '',
+        apiKey: aiAssistant?.config.apiKey || '',
+        baseUrl: aiAssistant?.config.baseUrl || '',
+        tools
+      };
+    }
   };
+
+  const assistantProps = getAssistantProps();
+
+  // Set up fetch interceptor and debug logging for OpenRouter
+  useEffect(() => {
+    if (aiAssistant?.config.provider === 'openrouter') {
+      openRouterApiKey = aiAssistant?.config.apiKey || null;
+      
+      // Set up fetch interceptor dynamically
+      if (typeof window !== 'undefined') {
+        window.fetch = interceptedFetch;
+        console.log('🔧 Fetch interceptor installed on window.fetch');
+      } else if (typeof global !== 'undefined') {
+        global.fetch = interceptedFetch;
+        console.log('🔧 Fetch interceptor installed on global.fetch');
+      }
+      
+      console.log('🔍 OpenRouter Debug Info:', {
+        provider: aiAssistant?.config.provider,
+        originalApiKey: aiAssistant?.config.apiKey?.substring(0, 15) + '...',
+        processedApiKey: assistantProps.apiKey?.substring(0, 15) + '...',
+        baseUrl: assistantProps.baseUrl,
+        model: assistantProps.model,
+        modelProvider: assistantProps.modelProvider,
+        interceptorKeySet: !!openRouterApiKey,
+        fetchIntercepted: typeof window !== 'undefined' ? window.fetch === interceptedFetch : (typeof global !== 'undefined' ? global.fetch === interceptedFetch : false)
+      });
+    } else {
+      openRouterApiKey = null;
+      // Restore original fetch for other providers
+      if (typeof window !== 'undefined') {
+        window.fetch = originalFetch;
+      } else if (typeof global !== 'undefined') {
+        global.fetch = originalFetch;
+      }
+    }
+  }, [aiAssistant?.config.provider, aiAssistant?.config.apiKey, assistantProps.apiKey, assistantProps.baseUrl]);
 
   const [datasetMetaData, setDatasetMetaData] = useState<string>('');
 

@@ -20,6 +20,7 @@ The following providers and models are currently supported.
 | **Google**         | `gemini-2.0-flash-exp`, `gemini-1.5-flash`, `gemini-1.5-pro`, `gemini-1.0-pro`                                                                      |
 | **Ollama** (local) | `deepseek-r1`, `phi4`, `phi3.5`, `qwen2.5-coder`, `qwen2`, `qawa`, `llava`, `mistral`, `gemma2`, `llama3.3`, `llama3.2`, `llama3.1`, `llama3.1:70b` |
 | **DeepSeek**       | `deepseek-chat`, `deepseek-reasoner`                                                                                                                |
+| **OpenRouter**     | Free: `openai/gpt-3.5-turbo`, `anthropic/claude-3-haiku`, `google/gemini-1.5-flash`<br/>Premium: `openai/gpt-4o`, `anthropic/claude-3.5-sonnet`, `meta-llama/llama-3.1-70b-instruct` |
 
 ## Parameters
 

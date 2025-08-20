@@ -26,6 +26,7 @@ Select your preferred AI provider from the dropdown menu. Currently supports:
 - **Deepseek** - Deepseek's chat models
 - **XAI** - xAI's Grok models
 - **Ollama** - Local models via Ollama
+- **OpenRouter** - Access to hundreds of models from multiple providers
 
 ### Select LLM Model
 
@@ -39,16 +40,24 @@ Choose the specific language model that supports tools to use for AI interaction
 | **XAI**       | grok-3, grok-3-fast, grok-3-mini, grok-3-mini-fast                                                               |
 | **Deepseek**  | deepseek-chat                                                                                                    |
 | **Ollama**    | Custom models (check "Input Model Name" to manually enter a custom model name)                                   |
+| **OpenRouter** | Free: openai/gpt-3.5-turbo, anthropic/claude-3-haiku, google/gemini-1.5-flash<br/>Premium: openai/gpt-4o, anthropic/claude-3.5-sonnet, meta-llama/llama-3.1-70b-instruct |
 
 For more details, please visit the documentation [here](https://github.com/geodacenter/openassistant).
 
 ### Authentication
 
-**For Cloud Providers (OpenAI, Google, Anthropic, Deepseek, XAI):**
+**For Cloud Providers (OpenAI, Google, Anthropic, Deepseek, XAI, OpenRouter):**
 
 - **Enter Your API Key** - Provide your API key for the selected provider. This is required to authenticate and use the AI services. Your API key is stored locally and used only for making requests to the AI provider.
 
-For example: visit [https://platform.openai.com/docs/api-reference](https://platform.openai.com/docs/api-reference) to get your OpenAI API key, or visit [https://docs.anthropic.com/en/api/getting-started](https://docs.anthropic.com/en/api/getting-started) to get your Anthropic API key.
+For example: visit [https://platform.openai.com/docs/api-reference](https://platform.openai.com/docs/api-reference) to get your OpenAI API key, visit [https://docs.anthropic.com/en/api/getting-started](https://docs.anthropic.com/en/api/getting-started) to get your Anthropic API key, or visit [https://openrouter.ai/keys](https://openrouter.ai/keys) to get your OpenRouter API key.
+
+**For OpenRouter specifically:**
+
+- **Base URL** - Defaults to `https://openrouter.ai/api/v1` (automatically set when selecting OpenRouter)
+- **Model Selection** - Choose from curated free and premium models, or enable custom model input for any OpenRouter model ID
+- **Free Models** - Several models are available with OpenRouter credits (no additional cost)
+- **Premium Models** - High-performance models require credits based on usage
 
 **For Ollama (Local):**
 

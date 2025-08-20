@@ -29,5 +29,27 @@ export const PROVIDER_MODELS = {
     "claude-3-haiku"
   ],
   "xai": ["grok-3", "grok-3-fast", "grok-3-mini", "grok-3-mini-fast"],
-  "ollama": ["deepseek-r1", "gemma3", "llama4", "llama3.3", "mistral", "phi4", "qwen3", "qwen2.5"]
+  "ollama": ["deepseek-r1", "gemma3", "llama4", "llama3.3", "mistral", "phi4", "qwen3", "qwen2.5"],
+  "openrouter": [
+    // Free Models (OpenRouter credits)
+    "openai/gpt-3.5-turbo",
+    "anthropic/claude-3-haiku",
+    "google/gemini-1.5-flash",
+    "mistralai/mistral-7b-instruct",
+    "meta-llama/llama-3.1-8b-instruct",
+    "deepseek-ai/deepseek-coder",
+    "qwen/qwen-2.5-7b-instruct",
+    "microsoft/phi-3-mini-128k-instruct",
+    "moonshotai/kimi-k2:free",
+    
+    // Edge Models (Premium)
+    "openai/gpt-4o",
+    "openai/gpt-4o-mini", 
+    "anthropic/claude-3.5-sonnet",
+    "anthropic/claude-3-opus",
+    "google/gemini-1.5-pro",
+    "mistralai/mixtral-8x22b-instruct",
+    "meta-llama/llama-3.1-70b-instruct",
+    "deepseek-ai/deepseek-coder-33b-instruct"
+  ]
 };
